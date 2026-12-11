@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Firebase Write/Read Lab</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Arial, sans-serif;
+      background: #f3f5f9;
+      color: #1f2937;
+    }
+    header {
+      background: #1e3a8a;
+      color: #fff;
+      padding: 16px 20px;
+    }
+    header h1 { margin: 0; font-size: 22px; }
+    header p { margin: 4px 0 0; opacity: .8; font-size: 14px; }
+
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 12px 20px;
+      background: #fff;
+      border-bottom: 1px solid #e5e7eb;
+    }
+    nav button {
+      background: #eef2ff;
+      color: #1e3a8a;
+      border: 1px solid #c7d2fe;
+    }
+    nav button.active { background: #1e3a8a; color: #fff; }
+
+    main { max-width: 960px; margin: 0 auto; padding: 20px; }
+    section { display: none; }
+    section.active { display: block; }
+
+    .card {
+      background: #fff;
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .card h3 { margin-top: 0; }
+
+    .form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    input, textarea {
+      padding: 8px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font: inherit;
+    }
+    textarea { width: 100%; min-height: 60px; }
+    button {
+      padding: 8px 14px;
+      border: none;
+      border-radius: 6px;
+      background: #2563eb;
+      color: #fff;
+      font: inherit;
+      cursor: pointer;
+    }
+    button:hover { filter: brightness(1.1); }
+    button.secondary { background: #64748b; }
+    button.success { background: #16a34a; }
+
+    ul.list { list-style: none; padding: 0; margin: 12px 0 0; }
+    ul.list li {
+      padding: 10px 12px;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      margin-bottom: 6px;
+      background: #fafafa;
+    }
+    ul.list li small { color: #6b7280; }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 13px;
+      margin-left: 6px;
+    }
+    .badge.ok { background: #dcfce7; color: #166534; }
+    .badge.late { background: #fee2e2; color: #991b1b; }
+
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+    th, td { border: 1px solid #e5e7eb; padding: 6px 10px; text-align: left; }
+    th { background: #f1f5f9; }
+
+    .warning {
+      background: #fef3c7;
+      border: 1px solid #f59e0b;
+      color: #92400e;
+      padding: 12px 16px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <!-- <header>
+    <h1>Firestore: Дерек қосу және оқу</h1>
+    <p>Практикалық жұмыс — Firebase (Firestore) write / read</p>
+  </header> -->
+
+  <nav>
+    <button data-tab="students" class="active">Студенттер</button>
+    <button data-tab="tasks">Тапсырма A: tasks</button>
+    <button data-tab="feedback">Кері байланыс</button>
+    <button data-tab="homeworks">Үй тапсырмасы</button>
+    <button data-tab="analytics">Learning Analytics</button>
+  </nav>
+
+  <main>
+    <div id="configWarning" class="warning">
+      ⚠️ <b>firebaseConfig</b> әлі қойылмаған! <code>app.js</code> файлындағы
+      <code>YOUR_API_KEY</code> т.б. мәндерді Firebase Console-дағы өз конфигіңізбен ауыстырыңыз.
+    </div>
+
+    <!-- ===== Студенттер (негізгі жұмыс + Тапсырма 1 + Тапсырма B) ===== -->
+    <section id="students" class="active">
+      <div class="card">
+        <h3>1) Дерек қосу</h3>
+        <div class="form">
+          <input id="studentName" placeholder="Студент аты" />
+          <input id="studentGroup" placeholder="Сынып/топ (мыс: IS-222, 9A)" />
+          <input id="studentScore" type="number" min="0" max="100" placeholder="Балл (0-100)" />
+          <button id="btnAdd">Қосу</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>2) Деректер тізімі</h3>
+        <div class="form">
+          <button id="btnLoad" class="success">Жүктеу</button>
+          <input id="filterGroup" placeholder="Топ бойынша сүзу (бос = бәрі)" />
+          <button id="btnFilter" class="secondary">Тек осы топ</button>
+        </div>
+        <ul id="list" class="list"></ul>
+      </div>
+    </section>
+
+    <!-- ===== Тапсырма A: tasks коллекциясы ===== -->
+    <section id="tasks">
+      <div class="card">
+        <h3>Тапсырма қосу (tasks)</h3>
+        <div class="form">
+          <input id="taskTitle" placeholder="Тапсырма атауы" />
+          <input id="taskDeadline" placeholder="Deadline (мыс: 15.10.2026)" />
+          <label><input id="taskIsDone" type="checkbox" /> Орындалды</label>
+          <button id="btnAddTask">Қосу</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Тапсырмалар тізімі</h3>
+        <button id="btnLoadTasks" class="success">Жүктеу</button>
+        <ul id="taskList" class="list"></ul>
+      </div>
+    </section>
+
+    <!-- ===== Тапсырма 2: Формативті бағалау және кері байланыс ===== -->
+    <section id="feedback">
+      <div class="card">
+        <h3>Кері байланыс қосу (feedback)</h3>
+        <div class="form">
+          <input id="fbStudent" placeholder="Оқушы аты" />
+          <input id="fbTask" placeholder="Тапсырма атауы" />
+          <input id="fbScore" type="number" min="0" max="100" placeholder="Баға (0-100)" />
+          <textarea id="fbComment" placeholder="Мұғалімнің пікірі"></textarea>
+          <button id="btnAddFeedback">Қосу</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Барлық пікірлер</h3>
+        <button id="btnLoadFeedback" class="success">Жүктеу</button>
+        <ul id="feedbackList" class="list"></ul>
+      </div>
+    </section>
+
+    <!-- ===== Тапсырма 3: Үй тапсырмасы (deadline + timestamp) ===== -->
+    <section id="homeworks">
+      <div class="card">
+        <h3>Үй тапсырмасын тапсыру (homeworks)</h3>
+        <div class="form">
+          <input id="hwStudent" placeholder="Оқушы аты" />
+          <input id="hwTask" placeholder="Тапсырма атауы" />
+          <label>Deadline: <input id="hwDeadline" type="datetime-local" /></label>
+          <button id="btnAddHomework">Тапсыру</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Тапсырылған жұмыстар</h3>
+        <button id="btnLoadHomeworks" class="success">Жүктеу</button>
+        <ul id="homeworkList" class="list"></ul>
+        <h4>Кеш тапсыру статистикасы</h4>
+        <div id="lateStats"></div>
+      </div>
+    </section>
+
+    <!-- ===== Тапсырма 4: Learning Analytics ===== -->
+    <section id="analytics">
+      <div class="card">
+        <h3>Learning Analytics (students коллекциясы бойынша)</h3>
+        <div class="form">
+          <button id="btnAnalyze" class="success">Талдау</button>
+          <button id="btnExportCsv" class="secondary">CSV / Excel-ге экспорт</button>
+        </div>
+        <div id="analyticsResult"></div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
